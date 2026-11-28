@@ -1,0 +1,59 @@
+{
+  "model_id": "743a33f3-f337-4823-ad93-c29542a65c01",
+  "model_name": "random_forest",
+  "task_type": "classification",
+  "intended_use": "Predict the user-selected target from the selected tabular input features.",
+  "dataset": {
+    "dataset_id": "93ca053e-ffbc-4c65-a63e-7e5c451a9c6f",
+    "filename": "sample_churn.csv",
+    "sha256": "e86a3b0bfd0185e684617811c31d3accc5ffe914beb96a8c3b7c7646024e370c"
+  },
+  "target": "churned",
+  "features": [
+    "customer_age",
+    "monthly_spend",
+    "tenure_months",
+    "support_tickets_90d",
+    "contract_type",
+    "internet_service",
+    "city_tier"
+  ],
+  "split_method": "Random holdout: 60% train, 20% validation, 20% test; stratified when class counts permit.",
+  "selected_using": "Validation score only; final test set was held out until final evaluation.",
+  "random_seed": 42,
+  "split_sizes": {
+    "train": 480,
+    "validation": 160,
+    "test": 160
+  },
+  "evaluation": {
+    "accuracy": 0.6375,
+    "precision_weighted": 0.6334601081812036,
+    "recall_weighted": 0.6375,
+    "f1_weighted": 0.6350833333333334,
+    "f1_macro": 0.6133333333333333,
+    "confusion_matrix": [
+      [
+        71,
+        27
+      ],
+      [
+        31,
+        31
+      ]
+    ],
+    "labels": [
+      "no",
+      "yes"
+    ]
+  },
+  "limitations": [
+    "The initial release is designed for independent tabular rows; time/group-dependent data requires a suitable split strategy.",
+    "Automatic quality checks cannot prove the absence of target leakage or sampling bias.",
+    "Evaluation results are only representative of the supplied dataset and split.",
+    "Feature importance reflects model reliance, not causality."
+  ],
+  "ethical_considerations": "Review subgroup performance, consent, privacy, and domain-specific legal obligations before consequential use.",
+  "deployment_requirements": "Python environment with the project's pinned scikit-learn and joblib dependencies.",
+  "created_at": "2026-11-28T09:32:16.434749+00:00"
+}

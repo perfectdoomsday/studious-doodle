@@ -1,0 +1,9 @@
+# Avoid tracking local runtime state and virtual environments with DVC.
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+storage/
+mlruns/

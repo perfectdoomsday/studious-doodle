@@ -1,0 +1,4 @@
+p_value_threshold: 0.05
+numeric_test: kolmogorov_smirnov
+categorical_test: chi_square
+note: A drift alert is a review signal and does not automatically trigger retraining or model promotion.

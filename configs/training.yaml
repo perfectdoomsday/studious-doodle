@@ -1,0 +1,18 @@
+random_seed: 42
+minimum_rows: 30
+test_fraction: 0.20
+validation_fraction_of_train_validation: 0.25
+classification_selection_metric: f1_weighted
+regression_selection_metric: r2
+models:
+  classification:
+    - baseline_most_frequent
+    - logistic_regression
+    - random_forest
+  regression:
+    - baseline_mean
+    - ridge
+    - random_forest
+random_forest:
+  n_estimators: 250
+  min_samples_leaf: 2

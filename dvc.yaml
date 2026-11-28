@@ -1,0 +1,10 @@
+stages:
+  profile_sample:
+    cmd: python -m mlforge.cli profile --input data/raw/sample_churn.csv --output reports/sample_profile.json
+    deps:
+      - data/raw/sample_churn.csv
+      - mlforge/cli.py
+      - mlforge/data/loader.py
+      - mlforge/data/profiling.py
+    outs:
+      - reports/sample_profile.json

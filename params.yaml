@@ -1,0 +1,6 @@
+random_seed: 42
+training:
+  validation_fraction_of_trainval: 0.25
+  test_fraction: 0.20
+  minimum_rows: 30
+  random_forest_estimators: 250

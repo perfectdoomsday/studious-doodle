@@ -1,0 +1,149 @@
+{
+  "project_note": "Actual test output from the bundled synthetic sample dataset; illustrative only and not a benchmark.",
+  "selected_model": "random_forest",
+  "task_type": "classification",
+  "metrics": {
+    "validation_comparison": [
+      {
+        "model": "baseline_most_frequent",
+        "validation_metrics": {
+          "accuracy": 0.61875,
+          "precision_weighted": 0.3828515625,
+          "recall_weighted": 0.61875,
+          "f1_weighted": 0.47302123552123554,
+          "f1_macro": 0.38223938223938225,
+          "confusion_matrix": [
+            [
+              99,
+              0
+            ],
+            [
+              61,
+              0
+            ]
+          ],
+          "labels": [
+            "no",
+            "yes"
+          ]
+        },
+        "selection_score": 0.47302123552123554
+      },
+      {
+        "model": "logistic_regression",
+        "validation_metrics": {
+          "accuracy": 0.70625,
+          "precision_weighted": 0.7115792230818826,
+          "recall_weighted": 0.70625,
+          "f1_weighted": 0.7082274285014891,
+          "f1_macro": 0.6931989718901718,
+          "confusion_matrix": [
+            [
+              73,
+              26
+            ],
+            [
+              21,
+              40
+            ]
+          ],
+          "labels": [
+            "no",
+            "yes"
+          ]
+        },
+        "selection_score": 0.7082274285014891
+      },
+      {
+        "model": "random_forest",
+        "validation_metrics": {
+          "accuracy": 0.74375,
+          "precision_weighted": 0.7402817505720825,
+          "recall_weighted": 0.74375,
+          "f1_weighted": 0.7348114387258129,
+          "f1_macro": 0.7121670834978719,
+          "confusion_matrix": [
+            [
+              86,
+              13
+            ],
+            [
+              28,
+              33
+            ]
+          ],
+          "labels": [
+            "no",
+            "yes"
+          ]
+        },
+        "selection_score": 0.7348114387258129
+      }
+    ],
+    "selected_model": "random_forest",
+    "test_metrics": {
+      "accuracy": 0.6375,
+      "precision_weighted": 0.6334601081812036,
+      "recall_weighted": 0.6375,
+      "f1_weighted": 0.6350833333333334,
+      "f1_macro": 0.6133333333333333,
+      "confusion_matrix": [
+        [
+          71,
+          27
+        ],
+        [
+          31,
+          31
+        ]
+      ],
+      "labels": [
+        "no",
+        "yes"
+      ]
+    },
+    "feature_importance": [
+      {
+        "feature": "tenure_months",
+        "importance_mean": 0.0652162142618395,
+        "importance_std": 0.03677865214868243
+      },
+      {
+        "feature": "support_tickets_90d",
+        "importance_mean": 0.05529266340966077,
+        "importance_std": 0.019270011961136636
+      },
+      {
+        "feature": "customer_age",
+        "importance_mean": 0.034553663941739754,
+        "importance_std": 0.012902016100989011
+      },
+      {
+        "feature": "monthly_spend",
+        "importance_mean": 0.02589643432763533,
+        "importance_std": 0.014753312355261441
+      },
+      {
+        "feature": "contract_type",
+        "importance_mean": 0.025162487659065612,
+        "importance_std": 0.0112494918880733
+      },
+      {
+        "feature": "internet_service",
+        "importance_mean": 0.0168893634260495,
+        "importance_std": 0.014826556444025116
+      },
+      {
+        "feature": "city_tier",
+        "importance_mean": 0.004956791141078542,
+        "importance_std": 0.023628578891640627
+      }
+    ],
+    "split_sizes": {
+      "train": 480,
+      "validation": 160,
+      "test": 160
+    },
+    "training_seconds": 3.657
+  }
+}
