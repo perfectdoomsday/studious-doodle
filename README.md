@@ -12,7 +12,8 @@ It is built as a modular application rather than a notebook or a single Python s
 
 1. Upload CSV, XLSX, XLS, Parquet, or JSON datasets.
 2. Capture source, supplied license information, and privacy classification.
-3. Generate a dataset profile: dimensions, dtypes, missingness, unique values, summary statistics, IQR outliers, correlations, memory usage, and duplicate count.
+3. Generate a dataset profile: dimensions, dtypes, missingness, unique values, summary statistics, IQR outliers, correlations, memory usage, and duplicate co
+unt.
 4. Run heuristic quality checks for missingness, constant columns, high-cardinality columns, infinite values, and duplicate rows.
 5. Explore numeric and categorical features with interactive Plotly charts.
 6. Explicitly choose classification or regression, the target column, and input features.
@@ -107,7 +108,7 @@ ZIP archives are not accepted in this release. Extract files yourself and upload
 ### Step 1 — Get the source code
 
 ```bash
-git clone <your-repository-url>
+git clone https://github.com/perfectdoomsday/studious-doodle.git
 cd mlforge
 ```
 

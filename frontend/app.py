@@ -59,6 +59,9 @@ with st.sidebar:
     )
     st.divider()
     st.caption(f"API: `{API_BASE_URL}`")
+    st.caption("Connect")
+    st.link_button("GitHub", "https://github.com/perfectdoomsday", width="stretch")
+    st.link_button("LinkedIn", "https://www.linkedin.com/in/harsh-kumar-mishra-7938491b4/", width="stretch")
     health = api("GET", "/health")
     if health and health.get("status") == "ok":
         st.success("API connected")
