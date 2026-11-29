@@ -47,6 +47,35 @@ def pretty_table(data: list[dict[str, Any]]) -> None:
         st.info("No records yet.")
 
 
+def render_tuning_results(metrics: dict[str, Any]) -> None:
+    tuning = metrics.get("tuning") or {}
+    if not tuning:
+        return
+    st.subheader("Hyperparameter optimization")
+    if not tuning.get("enabled"):
+        st.info("Optuna tuning was disabled for this training run.")
+        return
+    st.caption(f"Optimizer: {tuning.get('sampler', 'Optuna TPE')}")
+    completed = [
+        item for item in (tuning.get("results") or [])
+        if item.get("status") == "completed"
+    ]
+    if not completed:
+        st.info("No Optuna tuning results were recorded.")
+        return
+    rows = [{
+        "Model": item.get("model"),
+        "Best CV score": item.get("cv_mean_score"),
+        "CV standard deviation": item.get("cv_std_score"),
+        "CV folds": item.get("cv_folds"),
+        "Completed trials": item.get("n_trials_completed"),
+    } for item in completed]
+    st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+    for item in completed:
+        with st.expander(f"{item.get('model')} — best parameters"):
+            st.json(item.get("best_params", {}))
+
+
 st.title("MLForge")
 st.caption("An end-to-end workbench for tabular data quality, classical ML, evaluation, model serving, and monitoring.")
 
@@ -186,6 +215,7 @@ elif page == "EDA Studio":
 
 elif page == "Model Lab":
     st.header("Model lab")
+    st.write("Create a tabular ML project and optionally optimize hyperparameters with Optuna's TPE sampler.")
     datasets = get_datasets()
     if not datasets:
         st.info("Upload a dataset before creating an ML project.")
@@ -202,36 +232,107 @@ elif page == "Model Lab":
             features = st.multiselect("Input features", feature_choices, default=feature_choices)
             project_name = st.text_input("Project name", value="Tabular ML experiment")
             seed = st.number_input("Random seed", min_value=0, max_value=999999, value=42)
-            submitted = st.form_submit_button("Create project and train", type="primary", disabled=not features)
+
+            st.divider()
+            st.subheader("Hyperparameter optimization")
+            tuning_enabled = st.checkbox(
+                "Enable Optuna TPE hyperparameter tuning",
+                value=False,
+                help="Cross-validation runs only on the training partition. The holdout test set is reserved for final evaluation.",
+            )
+            available_models = (
+                ["random_forest", "logistic_regression"]
+                if task == "classification"
+                else ["random_forest", "ridge"]
+            )
+            selected_models = st.multiselect(
+                "Models to tune",
+                options=available_models,
+                default=available_models if tuning_enabled else [],
+                disabled=not tuning_enabled,
+            )
+            c1, c2, c3 = st.columns(3)
+            with c1:
+                n_trials = st.number_input("Optuna trials", 1, 1000, 30, 5, disabled=not tuning_enabled)
+            with c2:
+                cv_folds = st.number_input("CV folds", 2, 10, 5, disabled=not tuning_enabled)
+            with c3:
+                timeout_seconds = st.number_input(
+                    "Timeout (seconds; 0 = unlimited)", 0, 86400, 0, 60,
+                    disabled=not tuning_enabled,
+                )
+            search_spaces_text = st.text_area(
+                "Custom search spaces (JSON, optional)",
+                value="{}",
+                height=180,
+                disabled=not tuning_enabled,
+                help='Leave {} to use built-in spaces. Example: {"random_forest":{"n_estimators":{"type":"int","low":100,"high":600}}}',
+            )
+            st.caption("Parameter types: int, float, categorical. Custom spaces override built-in spaces for the specified model.")
+            submitted = st.form_submit_button(
+                "Create project and train",
+                type="primary",
+                disabled=not features or (tuning_enabled and not selected_models),
+            )
+
         if submitted:
-            created = api("POST", "/projects", json={
-                "name": project_name,
-                "dataset_id": selected_ds_id,
-                "task_type": task,
-                "target_column": target,
-                "feature_columns": features,
-                "random_seed": int(seed),
-            })
-            if created:
-                queued = api("POST", f"/projects/{created['project_id']}/train")
-                if queued:
-                    st.info(f"Training job: {queued['job_id']}")
-                    with st.spinner("Training baseline and candidate models, selecting on validation, and testing the selected pipeline…"):
-                        final = None
-                        for _ in range(180):
-                            final = api("GET", f"/jobs/{queued['job_id']}")
-                            if not final or final["status"] in {"completed", "failed"}:
-                                break
-                            time.sleep(1)
-                    if final and final["status"] == "completed":
-                        result = final["result"]
-                        st.success(f"Training complete. Selected model: {result['selected_model']}")
-                        st.json(result["metrics"])
-                        st.code(f"Model ID: {result['model_id']}\nExperiment ID: {result['experiment_id']}")
-                    elif final and final["status"] == "failed":
-                        st.error(final.get("error", "Training failed"))
-                    else:
-                        st.warning("Training is still running. Check the Experiments page shortly.")
+            try:
+                custom_spaces = json.loads(search_spaces_text or "{}")
+                if not isinstance(custom_spaces, dict):
+                    raise ValueError("Custom search spaces must be a JSON object.")
+                if not tuning_enabled and custom_spaces:
+                    raise ValueError("Enable tuning before supplying custom search spaces.")
+                tuning_payload = {
+                    "enabled": bool(tuning_enabled),
+                    "n_trials": int(n_trials),
+                    "cv_folds": int(cv_folds),
+                    "timeout_seconds": int(timeout_seconds) if timeout_seconds else None,
+                    "models": selected_models if tuning_enabled else None,
+                    "search_spaces": custom_spaces,
+                }
+                created = api("POST", "/projects", json={
+                    "name": project_name,
+                    "dataset_id": selected_ds_id,
+                    "task_type": task,
+                    "target_column": target,
+                    "feature_columns": features,
+                    "random_seed": int(seed),
+                    "tuning": tuning_payload,
+                })
+                if created:
+                    queued = api("POST", f"/projects/{created['project_id']}/train")
+                    if queued:
+                        st.info(f"Training job: {queued['job_id']}")
+                        message = (
+                            "Running Optuna TPE cross-validation and evaluating the selected model…"
+                            if tuning_enabled else
+                            "Training candidates, selecting on validation, and evaluating the holdout test set…"
+                        )
+                        with st.spinner(message):
+                            final = None
+                            for _ in range(180):
+                                final = api("GET", f"/jobs/{queued['job_id']}")
+                                if not final or final["status"] in {"completed", "failed"}:
+                                    break
+                                time.sleep(1)
+                        if final and final["status"] == "completed":
+                            result = final["result"]
+                            st.success(f"Training complete. Selected model: {result['selected_model']}")
+                            metrics = result.get("metrics", {})
+                            render_tuning_results(metrics)
+                            st.subheader("Model evaluation and comparison")
+                            st.json(metrics)
+                            st.code(
+                                f"Model ID: {result['model_id']}\n"
+                                f"Experiment ID: {result['experiment_id']}\n"
+                                f"MLflow run ID: {result.get('mlflow_run_id') or 'Not available'}"
+                            )
+                        elif final and final["status"] == "failed":
+                            st.error(final.get("error", "Training failed"))
+                        else:
+                            st.warning("Training is still running. Check the Experiments page shortly.")
+            except (ValueError, json.JSONDecodeError) as exc:
+                st.error(f"Invalid tuning configuration: {exc}")
 
 elif page == "Experiments":
     st.header("Experiment tracking")
@@ -253,6 +354,7 @@ elif page == "Experiments":
         pretty_table(rows)
         selected_id = st.selectbox("Inspect experiment", [run["id"] for run in experiments])
         selected_run = next(run for run in experiments if run["id"] == selected_id)
+        render_tuning_results(selected_run.get("metrics") or {})
         st.json(selected_run)
     else:
         st.info("No experiments have been run yet.")

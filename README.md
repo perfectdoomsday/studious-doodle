@@ -231,6 +231,11 @@ A synthetic example dataset is included at `data/raw/sample_churn.csv`. It conta
 6. Open **Model Lab**.
 7. Select the sample dataset.
 8. Set target column to `churned`.
+- Choose the correct ML task based on what you want to predict:
+- Prediction objective	| ML task |	Target column
+- Predict whether a customer will churn	|	Classification	|	churned
+- Predict customer monthly expenditure	|	Regression	|	monthly_spend
+- Predict customer tenure	|	Regression	|	tenure_months
 9. Set task type to **classification**.
 10. Keep the other columns selected as features or remove any features that are not appropriate.
 11. Give the project a name and start training.

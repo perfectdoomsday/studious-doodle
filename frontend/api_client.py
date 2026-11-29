@@ -38,3 +38,14 @@ def request(method: str, path: str, **kwargs: Any) -> Any:
     if response.status_code == 204:
         return None
     return response.json()
+
+
+
+def get_project_tuning(project_id: str) -> dict[str, Any]:
+    """Fetch a project's saved hyperparameter tuning configuration."""
+    return request("GET", f"/projects/{project_id}/tuning")
+
+
+def update_project_tuning(project_id: str, tuning: dict[str, Any]) -> dict[str, Any]:
+    """Replace a project's hyperparameter tuning configuration."""
+    return request("PUT", f"/projects/{project_id}/tuning", json={"tuning": tuning})

@@ -12,7 +12,9 @@ import joblib
 import pandas as pd
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
 
-from mlforge.api.schemas import MonitorRequest, PredictionRequest, ProjectCreate
+from mlforge.api.schemas import (
+    MonitorRequest, PredictionRequest, ProjectCreate, TuningConfigUpdate,
+)
 from mlforge.core.config import settings
 from mlforge.core.security import require_api_key
 from mlforge.data.loader import SUPPORTED_EXTENSIONS, load_dataframe, save_upload, sha256_file
@@ -150,7 +152,12 @@ def create_project(payload: ProjectCreate) -> dict[str, Any]:
     if unknown:
         raise HTTPException(status_code=422, detail=f"Unknown feature columns: {unknown}")
     project_id = str(uuid.uuid4())
-    config = {"random_seed": payload.random_seed, "dataset_sha256": dataset["checksum"], "created_by": "local_user"}
+    config = {
+        "random_seed": payload.random_seed,
+        "dataset_sha256": dataset["checksum"],
+        "created_by": "local_user",
+        "tuning": payload.tuning.model_dump(exclude_none=True),
+    }
     store.insert(
         "projects",
         {
@@ -164,7 +171,13 @@ def create_project(payload: ProjectCreate) -> dict[str, Any]:
             "created_at": store.utc_now(),
         },
     )
-    return {"project_id": project_id, **payload.model_dump(), "config": config}
+    response_payload = payload.model_dump(exclude={"tuning"})
+    return {
+        "project_id": project_id,
+        **response_payload,
+        "tuning": config["tuning"],
+        "config": config,
+    }
 
 
 @router.get("/projects")
@@ -174,6 +187,100 @@ def list_projects() -> list[dict[str, Any]]:
         row["feature_columns"] = store.parse_json(row.pop("features_json"), [])
         row["config"] = store.parse_json(row.pop("config_json"), {})
     return results
+
+
+@router.get("/projects/{project_id}/tuning")
+def get_project_tuning(project_id: str) -> dict[str, Any]:
+    """Return the saved Optuna configuration for a project."""
+    _not_found("projects", project_id)
+    project = store.get_one("projects", project_id)
+    config = store.parse_json(project.get("config_json"), {})
+    return {
+        "project_id": project_id,
+        "tuning": config.get(
+            "tuning",
+            {
+                "enabled": False,
+                "n_trials": 30,
+                "cv_folds": 5,
+                "search_spaces": {},
+            },
+        ),
+    }
+
+
+@router.put("/projects/{project_id}/tuning")
+def update_project_tuning(
+    project_id: str, payload: TuningConfigUpdate
+) -> dict[str, Any]:
+    """Replace a project's Optuna configuration without changing its dataset."""
+    _not_found("projects", project_id)
+    project = store.get_one("projects", project_id)
+
+    tuning = payload.tuning.model_dump(exclude_none=True)
+    task_type = project["task_type"]
+
+    supported_for_task = (
+        {"random_forest", "logistic_regression"}
+        if task_type == "classification"
+        else {"random_forest", "ridge"}
+    )
+    requested_models = tuning.get("models")
+    if requested_models is not None:
+        unsupported = sorted(set(requested_models) - supported_for_task)
+        if unsupported:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"Models {unsupported} are not supported for {task_type}. "
+                    f"Choose from {sorted(supported_for_task)}."
+                ),
+            )
+
+    # Validate search-space structure before persisting it. Detailed estimator
+    # parameter validation still occurs when Optuna applies the parameters.
+    for model_name, parameters in tuning.get("search_spaces", {}).items():
+        if model_name not in supported_for_task:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Search space supplied for unsupported model '{model_name}'.",
+            )
+        for parameter_name, spec in parameters.items():
+            if not isinstance(spec, dict):
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"Search-space parameter '{parameter_name}' must be an object.",
+                )
+            kind = spec.get("type")
+            if kind not in {"int", "float", "categorical"}:
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        f"Invalid type for '{model_name}.{parameter_name}'. "
+                        "Use int, float, or categorical."
+                    ),
+                )
+            if kind == "categorical":
+                if not isinstance(spec.get("choices"), list) or not spec["choices"]:
+                    raise HTTPException(
+                        status_code=422,
+                        detail=f"'{model_name}.{parameter_name}' needs non-empty choices.",
+                    )
+            elif "low" not in spec or "high" not in spec:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"'{model_name}.{parameter_name}' needs low and high bounds.",
+                )
+            elif spec["low"] >= spec["high"]:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"'{model_name}.{parameter_name}' must have low < high.",
+                )
+
+    config = store.parse_json(project.get("config_json"), {})
+    config["tuning"] = tuning
+    store.update("projects", project_id, {"config_json": json.dumps(config)})
+    return {"project_id": project_id, "tuning": tuning, "message": "Tuning configuration saved."}
 
 
 @router.post("/projects/{project_id}/train", status_code=202)
