@@ -164,7 +164,9 @@ cp .env.example .env
 The defaults are suitable for local development. `API_KEY` is blank by default, so the API is open to processes that can reach the local port. Set a long random key before exposing the API beyond your machine. The same `API_KEY` is read by the Streamlit frontend and sent to the backend.
 
 Use Python's built-in secrets module (cryptographically secure):
-`python -c "import secrets; print(secrets.token_urlsafe(48))"`
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
 This generates a secure, random API key of approximately 64 characters.
 Copy the output into your .env file
 
