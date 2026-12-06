@@ -1,4 +1,4 @@
-# MLForge — End-to-End Data Science & MLOps Workbench
+# MLForge - End-to-End Data Science & MLOps Workbench
 
 **MLForge** is a local-first, CPU-friendly workbench that takes a user-provided tabular dataset through data profiling, quality checks, exploratory analysis, leakage-conscious preprocessing, baseline/candidate model training, evaluation, experiment tracking, model registration, inference, and basic drift checks.
 
@@ -105,7 +105,7 @@ ZIP archives are not accepted in this release. Extract files yourself and upload
 
 ## 4. Run locally (Windows, macOS, or Linux)
 
-### Step 1 — Get the source code
+### Step 1 - Get the source code
 
 ```bash
 git clone https://github.com/perfectdoomsday/studious-doodle.git
@@ -114,7 +114,7 @@ cd mlforge
 
 Or download and extract the project ZIP, then open a terminal in the extracted `mlforge` folder.
 
-### Step 2 — Create a virtual environment
+### Step 2 - Create a virtual environment
 
 **Windows PowerShell**
 
@@ -137,7 +137,7 @@ python3.11 -m venv .venv
 source .venv/bin/activate
 ```
 
-### Step 3 — Install dependencies
+### Step 3 - Install dependencies
 
 ```bash
 python -m pip install --upgrade pip
@@ -145,7 +145,7 @@ pip install -r requirements.txt
 pip install -e .
 ```
 
-### Step 4 — Configure environment
+### Step 4 - Configure environment
 
 Copy the example environment file.
 
@@ -183,7 +183,7 @@ Useful settings:
 | `MLFLOW_EXPERIMENT_NAME` | `MLForge Experiments` | MLflow experiment name |
 | `API_BASE_URL` | `http://127.0.0.1:8000` | Backend address used by Streamlit |
 
-### Step 5 — Start the API
+### Step 5 - Start the API
 
 Open Terminal 1 in the project root:
 
@@ -197,7 +197,7 @@ Check:
 - Swagger / OpenAPI: <http://127.0.0.1:8000/docs>
 - ReDoc: <http://127.0.0.1:8000/redoc>
 
-### Step 6 — Start the Streamlit frontend
+### Step 6 - Start the Streamlit frontend
 
 Open Terminal 2 in the project root and activate the same virtual environment:
 
@@ -209,7 +209,7 @@ Open <http://localhost:8501>.
 
 The application is now running locally. Keep both terminals running while using it.
 
-### Step 7 — (Optional) Open MLflow
+### Step 7 - (Optional) Open MLflow
 
 Open Terminal 3:
 
@@ -261,7 +261,7 @@ This overwrites only `data/raw/sample_churn.csv`.
 
 Docker Compose starts four components: Streamlit, FastAPI, an MLflow tracking server, and their persistent volumes. It does not require a local Python environment.
 
-### Step 1 — Install Docker
+### Step 1 - Install Docker
 
 Install Docker Desktop (Windows/macOS) or Docker Engine + the Docker Compose plugin (Linux), then verify:
 
@@ -270,11 +270,11 @@ docker --version
 docker compose version
 ```
 
-### Step 2 — Configure `.env`
+### Step 2 - Configure `.env`
 
 Copy `.env.example` to `.env`. For a shared machine, set `API_KEY` to a long random secret. Keep `.env` out of Git.
 
-### Step 3 — Build and start
+### Step 3 - Build and start
 
 ```bash
 docker compose up --build -d
@@ -489,7 +489,7 @@ The drift endpoint compares a registered model's saved training reference sample
 
 The default significance threshold is `p < 0.05`, configurable per request. The report lists each feature's test, p-value, sample sizes, and drift flag.
 
-A small p-value indicates evidence of a distribution difference under the test assumptions. It does **not** prove that model performance has degraded, that a feature is harmful, or that the model should be retrained. For robust monitoring, account for multiple testing, sample-size sensitivity, seasonal patterns, feature dependencies, data quality, and—when available—ground-truth outcomes. This release does not automatically retrain or switch production models.
+A small p-value indicates evidence of a distribution difference under the test assumptions. It does **not** prove that model performance has degraded, that a feature is harmful, or that the model should be retrained. For robust monitoring, account for multiple testing, sample-size sensitivity, seasonal patterns, feature dependencies, data quality, and-when available-`ground-truth outcomes. This release does not automatically retrain or switch production models.
 
 ---
 
